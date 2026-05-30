@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>🚗 Vehicle Management System – NNTP</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --primary: #0077cc;
+      --primary-dark: #005fa3;
+      --accent: #4caf50;
+      --warning: #f44336;
+      --info: #00bcd4;
+      --neutral: #f4f4f4;
+      --overlay: rgba(255,255,255,0.95);
+      --shadow: rgba(0,0,0,0.1);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      display: flex;
+      min-height: 100vh;
+      background: url('https://images.unsplash.com/photo-1581090700227-1e37b1904183?auto=format&fit=crop&w=1950&q=80') no-repeat center center fixed;
+      background-size: cover;
+      color: #333;
+    }
+    .container {
+      flex: 1;
+      margin: auto;
+      padding: 2rem;
+      max-width: 1000px;
+      background: var(--overlay);
+      border-radius: 16px;
+      box-shadow: 0 0 20px var(--shadow);
+    }
+    h2 { text-align: center; color: var(--primary); margin-bottom: 2rem; font-size: 2rem; }
+    input, select {
+      width: 100%;
+      padding: 0.8rem;
+      margin-top: 0.5rem;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      box-shadow: 2px 2px 6px var(--shadow);
+    }
+    button {
+      background: var(--primary);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 0.8rem 1.2rem;
+      border-radius: 12px;
+      font-size: 1rem;
+      border: none;
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    button:hover { background: var(--primary-dark); transform: translateY(-1px); }
+    .return-btn { background: var(--accent); }
+    .return-btn:hover { background: #3e8e41; }
+    .danger { background: var(--warning); }
+    .danger:hover { background: #d32f2f; }
+    .info { background: var(--info); }
+    .info:hover { background: #0097a7; }
+    .row { display: flex; gap: 1rem; flex-wrap: wrap; }
+    .field-group { margin-bottom: 1rem; }
+    .officer-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 500;
+    }
+    .officer-controls button {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      font-size: 20px;
+      padding: 0;
+      background: var(--info);
+      color: white;
+    }
+    .officer-controls button:hover { background: #0097a7; }
+    .status-summary {
+      font-weight: bold;
+      margin-top: 1rem;
+      text-align: center;
+    }
+    table {
+      width: 100%;
+      margin-top: 2rem;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 12px;
+    }
+    th {
+      background-color: var(--primary-dark);
+      color: white;
+      padding: 0.8rem;
+    }
+    td {
+      padding: 0.8rem;
+      text-align: center;
+      background-color: var(--neutral);
+    }
+    tr:nth-child(even) td { background-color: #ffffff; }
+    tr.available td { background-color: #e8f5e9; }
+    tr.out td { background-color: #fff8e1; }
+    .sidebar {
+      width: 300px;
+      padding: 1rem;
+      background: var(--overlay);
+      border-left: 1px solid #ccc;
+      overflow-y: auto;
+    }
+    .log-entry {
+      background: white;
+      margin-bottom: 1rem;
+      padding: 0.8rem;
+      border-radius: 12px;
+      box-shadow: 2px 2px 6px var(--shadow);
+      font-size: 0.9rem;
+    }
+    input[type="date"] { font-family: inherit; }
+    @media (max-width: 768px) {
+      body { flex-direction: column; }
+      .sidebar {
+        width: 100%;
+        border-left: none;
+        border-top: 1px solid #ccc;
+      }
+    }
+    #returnModal > div {
+      animation: slideFade 0.3s ease-in-out;
+    }
+    @keyframes slideFade {
+      from { transform: translateY(-20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  
+  <div class="container">
+    <h2>🚘 Vehicle Management System – NNTP</h2>
+    <div class="field-group">
+      <label class="officer-controls">
+        👥 Officers:
+        <button onclick="changeOfficerCount(-1)">−</button>
+        <button onclick="changeOfficerCount(1)">+</button>
+      </label>
+      <div id="officerInputs"></div>
+    </div>
+    <div class="row field-group">
+      <div style="flex:1">
+        <label>🕒 Pickup Time</label>
+        <input type="time" id="pickupTime" />
+      </div>
+      <div style="flex:1">
+        <label>📍 From</label>
+        <select id="fromSelect" onchange="updateToOptions()">
+          <option value="">Select</option>
+        </select>
+      </div>
+      <div style="flex:1">
+        <label>🏁 To</label>
+        <select id="toSelect">
+          <option value="">Select</option>
+        </select>
+      </div>
+    </div>
+    <button class="info" onclick="assignCar()">🚗 Assign Vehicle</button>
+    <div class="status-summary">
+      Assigned: <span id="assignedCount">0</span> / 10 |
+      Available: <span id="availableCount">10</span>
+    </div>
+    <div id="alert" style="margin-top:1rem;"></div>
+    <table>
+      <thead>
+        <tr>
+          <th>Vehicle No</th><th>Officers</th><th>Route</th><th>Pickup</th><th>Return</th><th>Status</th><th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="carTableBody"></tbody>
+    </table>
+  </div>
+
+  <div class="sidebar">
+    <h3>📝 Service Log</h3>
+    <div id="serviceLog"></div>
+    <hr />
+    <h3>📅 Records</h3>
+    <input type="date" id="recordDate" onchange="showHistoryByDate()" />
+    <div id="recordHistory" style="margin-top:1rem;"></div>
+  </div>
+
+  <div id="returnModal" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.4);justify-content:center;align-items:center;z-index:9999;">
+    <div style="background:white;padding:2rem;border-radius:16px;width:300px;box-shadow:0 0 20px rgba(0,0,0,0.2);text-align:center;">
+      <h3 style="margin-top:0;">⏳ Return Vehicle</h3>
+      <p>Enter return time:</p>
+      <input type="time" id="modalReturnTime" style="width:100%;margin-bottom:1rem;padding:0.6rem;border-radius:8px;border:1px solid #ccc;" />
+      <div style="display:flex;justify-content:space-between;">
+        <button class="danger" onclick="closeReturnModal()">Cancel</button>
+        <button class="return-btn" onclick="submitReturnTime()">Return</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const totalCars = 10;
+    let officerCount = 1, assignedCount = 0;
+    const serviceLogs = [];
+    const historyByDate = {};
+    const carAssignments = Array.from({ length: totalCars }, (_, i) => ({
+      carNo: i + 1, officers: [], from: '', to: '', pickup: '', return: '', status: 'Available'
+    }));
+
+    const locations = [
+      "NNTPS-40","NNTPS-Service Building","TPS-II","TPS-II Exp",
+      "MINE-I","MINE-II","MINE-IA","CORPORATE OFFICE","M.M.Complex"
+    ];
+
+    function changeOfficerCount(d) {
+      officerCount = Math.min(10, Math.max(1, officerCount + d));
+      renderOfficerInputs();
+    }
+
+    function renderOfficerInputs() {
+      const c = document.getElementById('officerInputs');
+      c.innerHTML = '';
+      for (let i = 1; i <= officerCount; i++) {
+        const inp = document.createElement('input');
+        inp.placeholder = `Officer ${i} Name`;
+        inp.className = 'officer-name';
+        c.appendChild(inp);
+      }
+    }
+
+    function populateFromOptions() {
+      const fromSelect = document.getElementById('fromSelect');
+      fromSelect.innerHTML = '<option value="">Select</option>';
+      locations.forEach(loc => {
+        const opt = document.createElement('option');
+        opt.value = opt.textContent = loc;
+        fromSelect.appendChild(opt);
+      });
+    }
+
+    function updateToOptions() {
+      const from = document.getElementById('fromSelect').value;
+      const toSelect = document.getElementById('toSelect');
+      toSelect.innerHTML = '<option value="">Select</option>';
+      locations.forEach(loc => {
+        if (loc !== from) {
+          const opt = document.createElement('option');
+          opt.value = opt.textContent = loc;
+          toSelect.appendChild(opt);
+        }
+      });
+    }
+
+    function assignCar() {
+      const names = Array.from(document.querySelectorAll('.officer-name'))
+        .map(e => e.value.trim()).filter(Boolean);
+      const from = document.getElementById('fromSelect').value;
+      const to = document.getElementById('toSelect').value;
+      const pickup = document.getElementById('pickupTime').value;
+      const alertBox = document.getElementById('alert');
+      alertBox.innerHTML = '';
+      if (!names.length || !from || !to || !pickup) {
+        alertBox.innerHTML = '⚠️ Fill all fields.';
+        return;
+      }
+      const idx = carAssignments.findIndex(c => c.status === 'Available');
+      if (idx < 0) {
+        alertBox.innerHTML = '❌ No vehicles available.';
+        return;
+      }
+      const car = carAssignments[idx];
+      Object.assign(car, { officers: names, from, to, pickup, return: '', status: 'Going Out' });
+      serviceLogs.push({ ...car });
+      const today = new Date().toISOString().split('T')[0];
+      if (!historyByDate[today]) historyByDate[today] = [];
+      historyByDate[today].push({ ...car });
+      assignedCount++;
+      updateTable();
+      updateLog();
+      alertBox.innerHTML = `✅ Vehicle ${car.carNo} assigned from ${from} to ${to} at ${pickup}.`;
+      resetForm();
+    }
+
+    function resetForm() {
+      renderOfficerInputs();
+      document.getElementById('pickupTime').value = '';
+      document.getElementById('fromSelect').value = '';
+      document.getElementById('toSelect').innerHTML = '<option value="">Select</option>';
+    }
+
+    let selectedReturnIndex = null;
+    function returnCar(i) {
+      selectedReturnIndex = i;
+      document.getElementById('modalReturnTime').value = '';
+      document.getElementById('returnModal').style.display = 'flex';
+    }
+
+    function closeReturnModal() {
+      document.getElementById('returnModal').style.display = 'none';
+      selectedReturnIndex = null;
+    }
+
+    function submitReturnTime() {
+      const rt = document.getElementById('modalReturnTime').value;
+      if (!/^\d{2}:\d{2}$/.test(rt)) {
+        alert('⛔ Invalid format.');
+        return;
+      }
+      const car = carAssignments[selectedReturnIndex];
+      car.return = rt;
+      car.status = 'Available';
+      assignedCount--;
+      const log = serviceLogs.find(l => l.carNo === car.carNo && !l.return);
+      if (log) { log.return = rt; log.status = 'Available'; }
+      updateTable();
+      updateLog();
+      alert(`✅ Vehicle ${car.carNo} returned at ${rt}.`);
+      closeReturnModal();
+    }
+
+    function updateTable() {
+      const tb = document.getElementById('carTableBody');
+      tb.innerHTML = '';
+      carAssignments.forEach((c, i) => {
+        const tr = document.createElement('tr');
+        tr.className = c.status === 'Available' ? 'available' : 'out';
+        tr.innerHTML = `
+          <td>${c.carNo}</td>
+          <td>${c.officers.join(', ') || '-'}</td>
+          <td>${c.from ? c.from + ' → ' + c.to : '-'}</td>
+          <td>${c.pickup || '-'}</td>
+          <td>${c.return || '-'}</td>
+          <td>${c.status}</td>
+          <td>${c.status==='Going Out' ? `<button class="return-btn" onclick="returnCar(${i})">✅ Return</button>` : '-'}</td>`;
+        tb.appendChild(tr);
+      });
+      document.getElementById('assignedCount').textContent = assignedCount;
+      document.getElementById('availableCount').textContent = totalCars - assignedCount;
+    }
+
+    function updateLog() {
+      const div = document.getElementById('serviceLog');
+      div.innerHTML = '';
+      [...serviceLogs].reverse().forEach(log => {
+        const entry = document.createElement('div');
+        entry.className = 'log-entry';
+        entry.innerHTML = `
+          <strong>Vehicle ${log.carNo}</strong><br>
+          Officers: ${log.officers.join(', ')}<br>
+          ${log.from} → ${log.to}<br>
+          Pickup: ${log.pickup}<br>
+          ${log.return ? `Return: ${log.return}<br>` : ''}
+          Status: ${log.return ? '✅ Completed' : '🟡 In Progress'}`;
+        div.appendChild(entry);
+      });
+    }
+
+    function showHistoryByDate() {
+      const date = document.getElementById('recordDate').value;
+      const historyDiv = document.getElementById('recordHistory');
+      historyDiv.innerHTML = '';
+      if (!date || !historyByDate[date]) {
+        historyDiv.innerHTML = '📭 No records found for this date.';
+        return;
+      }
+      historyByDate[date].forEach(log => {
+        const entry = document.createElement('div');
+       	entry.className = 'log-entry';
+       	entry.innerHTML = `
+          <strong>Vehicle ${log.carNo}</strong><br>
+          Officers: ${log.officers.join(', ')}<br>
+          ${log.from} → ${log.to}<br>
+          Pickup: ${log.pickup}<br>
+          ${log.return ? `Return: ${log.return}<br>` : ''}
+          Status: ${log.return ? '✅ Completed' : '🟡 In Progress'}`;
+       	historyDiv.appendChild(entry);
+      });
+    }
+
+    renderOfficerInputs();
+    updateTable();
+    populateFromOptions();
+  </script>
+</body>
+</html>
